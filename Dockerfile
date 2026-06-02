@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Train the model during image build
-RUN python train.py
+#RUN python train.py
 
 EXPOSE 5000
 
