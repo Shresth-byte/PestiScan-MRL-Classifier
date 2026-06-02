@@ -1,0 +1,24 @@
+{
+  "roc_auc": 1.0,
+  "pr_auc": 1.0,
+  "mcc": 0.8013,
+  "f1": 0.7826,
+  "cv_roc_mean": 1.0,
+  "cv_roc_std": 0.0,
+  "cv_pr_mean": 1.0,
+  "n_features_selected": 4,
+  "n_features_total": 23,
+  "train_size": 16731,
+  "test_size": 4183,
+  "positive_rate": 0.0022,
+  "confusion_matrix": [
+    [
+      4169,
+      5
+    ],
+    [
+      0,
+      9
+    ]
+  ]
+}

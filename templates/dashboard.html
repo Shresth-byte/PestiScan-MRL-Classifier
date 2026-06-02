@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — PestiScan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="nav-icon">⬡</span>
+    <span class="nav-title">PestiScan</span>
+    <span class="nav-sub">MRL Classifier</span>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link">Predict</a>
+    <a href="/dashboard" class="nav-link active">Dashboard</a>
+    <span class="nav-badge {% if model_loaded %}badge-green{% else %}badge-red{% endif %}">
+      {% if model_loaded %}MODEL READY{% else %}MODEL OFFLINE{% endif %}
+    </span>
+  </div>
+</nav>
+
+<header class="page-header">
+  <h1>Model <span class="hero-accent">Dashboard</span></h1>
+  <p>L1 Logistic Regression — Performance metrics & feature analysis</p>
+</header>
+
+<main class="dashboard-main">
+
+  {% if model_loaded %}
+  <!-- ── Metric Cards ───────────────────────────────────────────────────── -->
+  <div class="metric-row">
+    <div class="metric-card accent-blue">
+      <div class="metric-val">{{ metrics.roc_auc }}</div>
+      <div class="metric-name">ROC-AUC</div>
+      <div class="metric-desc">Area under ROC curve (test set)</div>
+    </div>
+    <div class="metric-card accent-purple">
+      <div class="metric-val">{{ metrics.pr_auc }}</div>
+      <div class="metric-name">PR-AUC</div>
+      <div class="metric-desc">Precision-Recall AUC (imbalance-aware)</div>
+    </div>
+    <div class="metric-card accent-green">
+      <div class="metric-val">{{ metrics.mcc }}</div>
+      <div class="metric-name">MCC</div>
+      <div class="metric-desc">Matthews Correlation Coefficient</div>
+    </div>
+    <div class="metric-card accent-orange">
+      <div class="metric-val">{{ metrics.f1 }}</div>
+      <div class="metric-name">F1 Score</div>
+      <div class="metric-desc">Harmonic mean of precision & recall</div>
+    </div>
+    <div class="metric-card accent-teal">
+      <div class="metric-val">{{ metrics.cv_roc_mean }}</div>
+      <div class="metric-name">CV ROC-AUC</div>
+      <div class="metric-desc">±{{ metrics.cv_roc_std }} (5-fold stratified)</div>
+    </div>
+    <div class="metric-card accent-red">
+      <div class="metric-val">{{ metrics.n_features_selected }}/{{ metrics.n_features_total }}</div>
+      <div class="metric-name">L1 Features</div>
+      <div class="metric-desc">Non-zero coefficients after L1 sparsity</div>
+    </div>
+  </div>
+
+  <!-- ── Confusion Matrix info ─────────────────────────────────────────── -->
+  {% set cm = metrics.confusion_matrix %}
+  <div class="dash-grid">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">◈</span>
+        <h2>Confusion Matrix</h2>
+        <span class="card-tag">TEST SET</span>
+      </div>
+      <div class="cm-wrap">
+        <table class="cm-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Pred: Within MRL</th>
+              <th>Pred: Exceeds MRL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Actual: Within MRL</th>
+              <td class="cm-tn">{{ cm[0][0] }}<span>TN</span></td>
+              <td class="cm-fp">{{ cm[0][1] }}<span>FP</span></td>
+            </tr>
+            <tr>
+              <th>Actual: Exceeds MRL</th>
+              <td class="cm-fn">{{ cm[1][0] }}<span>FN</span></td>
+              <td class="cm-tp">{{ cm[1][1] }}<span>TP</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cm-note">
+        <p>Class imbalance: only <strong>{{ "%.3f"|format(metrics.positive_rate * 100) }}%</strong>
+           of samples exceed MRL. Balanced class weights compensate during training.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">⬡</span>
+        <h2>Dataset Info</h2>
+        <span class="card-tag">STATS</span>
+      </div>
+      <div class="info-list">
+        <div class="info-row">
+          <span>Training samples</span>
+          <span class="info-val">{{ "{:,}".format(metrics.train_size) }}</span>
+        </div>
+        <div class="info-row">
+          <span>Test samples</span>
+          <span class="info-val">{{ "{:,}".format(metrics.test_size) }}</span>
+        </div>
+        <div class="info-row">
+          <span>Exceedance rate</span>
+          <span class="info-val danger">{{ "%.3f"|format(metrics.positive_rate * 100) }}%</span>
+        </div>
+        <div class="info-row">
+          <span>Algorithm</span>
+          <span class="info-val">L1 Logistic (SAGA)</span>
+        </div>
+        <div class="info-row">
+          <span>Regularisation C</span>
+          <span class="info-val">0.1 (strong)</span>
+        </div>
+        <div class="info-row">
+          <span>Class weighting</span>
+          <span class="info-val">balanced</span>
+        </div>
+        <div class="info-row">
+          <span>CV strategy</span>
+          <span class="info-val">5-fold stratified</span>
+        </div>
+        <div class="info-row">
+          <span>Source dataset</span>
+          <span class="info-val">USDA PDP 2015</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Charts ──────────────────────────────────────────────────────────── -->
+  <div class="chart-grid">
+    <div class="card chart-card">
+      <div class="card-header">
+        <span class="card-icon">◈</span>
+        <h2>ROC &amp; Precision-Recall Curves</h2>
+        <span class="card-tag">EVALUATION</span>
+      </div>
+      <img src="{{ url_for('static', filename='roc_pr.png') }}" alt="ROC and PR curves" class="chart-img"/>
+    </div>
+    <div class="card chart-card">
+      <div class="card-header">
+        <span class="card-icon">⬡</span>
+        <h2>Feature Importance (L1 Coefficients)</h2>
+        <span class="card-tag">EXPLAINABILITY</span>
+      </div>
+      <img src="{{ url_for('static', filename='feature_importance.png') }}" alt="Feature importance" class="chart-img"/>
+    </div>
+  </div>
+
+  <!-- ── Feature importance bar chart (interactive via JS) ────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-icon">⬡</span>
+      <h2>L1 Coefficient Breakdown</h2>
+      <span class="card-tag">SPARSE FEATURES</span>
+    </div>
+    <p class="card-subtext">L1 regularisation drives irrelevant coefficients to exactly zero — only the bars below are non-zero in the final model.</p>
+    <div id="coef-chart" class="coef-chart"></div>
+  </div>
+
+  {% else %}
+  <div class="card" style="text-align:center;padding:4rem;">
+    <div style="font-size:3rem;margin-bottom:1rem;">⬡</div>
+    <h2>Model Not Trained Yet</h2>
+    <p style="color:var(--subtle)">Run <code>python train.py</code> to train and save the model first.</p>
+  </div>
+  {% endif %}
+
+</main>
+
+<footer class="footer">
+  <p>PestiScan · Built on USDA Pesticide Data Program 2015 · L1 Logistic Regression</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
